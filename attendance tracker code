@@ -1,0 +1,152 @@
+#include <cctype>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <string>
+
+using namespace std;
+
+const int NUM_CLASSES = 5;
+const int NUM_DAYS = 5;
+const int MAX_PER_DAY = 2;
+
+const int ABSENCE_LIMIT = 3;      // 3 skips = attendance limit reached
+const int WARNING_LEVEL = 2;      // 2 skips = warning (one more hits the limit)
+
+const string DAY_NAMES[NUM_DAYS] = {"Monday", "Tuesday", "Wednesday",
+                                    "Thursday", "Friday"};
+
+// SCHEDULE[day][slot] holds the index of the class that meets then.
+// -1 means no class in that slot.
+const int SCHEDULE[NUM_DAYS][MAX_PER_DAY] = {
+    {0, 1},    // Monday
+    {2, 3},    // Tuesday
+    {0, 1},    // Wednesday
+    {2, 3},    // Thursday
+    {4, -1}    // Friday (once-a-week class)
+};
+
+// ------------------------------ Helpers ------------------------------
+
+char askYesNo(const string& question) {
+    string answer;
+    while (true) {
+        cout << question << " (Y/N): ";
+        if (!getline(cin, answer)) { cout << "\nInput ended.\n"; exit(0); }
+        if (answer.size() == 1) {
+            char c = toupper(answer[0]);
+            if (c == 'Y' || c == 'N') return c;
+        }
+        cout << "  Please enter Y or N.\n";
+    }
+}
+
+// ------------------------------- Main --------------------------------
+
+int main() {
+    string classNames[NUM_CLASSES] = {"English 102", "Biology 190", "Psychology 101",
+                                      "Statistics 120", "First-Year Seminar"};
+    int meetings[NUM_CLASSES] = {0};   // how many times each class met
+    int absences[NUM_CLASSES] = {0};   // how many times each class was skipped
+
+    cout << "=====================================================\n";
+    cout << "             WEEKLY ATTENDANCE TRACKER\n";
+    cout << "=====================================================\n";
+    cout << "Enter the names of your 5 classes (press Enter to keep\n"
+         << "the default name shown in brackets).\n\n";
+
+    for (int i = 0; i < NUM_CLASSES; ++i) {
+        string meetsWhen = (i == 0 || i == 1) ? "Mon & Wed"
+                         : (i == 2 || i == 3) ? "Tue & Thu"
+                                              : "Fri only";
+        cout << "Class " << i + 1 << " (" << meetsWhen << ") [" << classNames[i] << "]: ";
+        string name;
+        if (!getline(cin, name)) { cout << "\nInput ended.\n"; return 0; }
+        if (!name.empty()) classNames[i] = name;
+    }
+
+    cout << "\nYour schedule this week:\n";
+    for (int d = 0; d < NUM_DAYS; ++d) {
+        cout << "  " << left << setw(10) << DAY_NAMES[d] << right << ": ";
+        for (int s = 0; s < MAX_PER_DAY; ++s) {
+            int c = SCHEDULE[d][s];
+            if (c == -1) continue;
+            if (s > 0) cout << ", ";
+            cout << classNames[c];
+        }
+        cout << "\n";
+    }
+    cout << "\nAttendance limit: " << ABSENCE_LIMIT << " absences per class.\n";
+
+    // ---------------- Record one week of attendance ----------------
+    for (int d = 0; d < NUM_DAYS; ++d) {
+        cout << "\n----------------- " << DAY_NAMES[d] << " -----------------\n";
+        for (int s = 0; s < MAX_PER_DAY; ++s) {
+            int c = SCHEDULE[d][s];
+            if (c == -1) continue;
+            meetings[c]++;
+            char went = askYesNo("Did you attend " + classNames[c] + "?");
+            if (went == 'N') {
+                absences[c]++;
+                cout << "  Absence recorded. " << classNames[c] << ": "
+                     << absences[c] << " of " << ABSENCE_LIMIT << " allowed absences used.\n";
+            } else {
+                cout << "  Nice, marked present.\n";
+            }
+        }
+    }
+
+    // ---------------------- End-of-week report ----------------------
+    cout << "\n\n=====================================================\n";
+    cout << "                END OF WEEK REPORT\n";
+    cout << "=====================================================\n";
+    cout << left << setw(22) << "Class" << right << setw(8) << "Met"
+         << setw(10) << "Skipped" << setw(12) << "Left" << "\n";
+    cout << "-----------------------------------------------------\n";
+
+    int totalMet = 0, totalSkipped = 0;
+    for (int i = 0; i < NUM_CLASSES; ++i) {
+        int left = ABSENCE_LIMIT - absences[i];
+        if (left < 0) left = 0;
+        cout << std::left << setw(22) << classNames[i].substr(0, 21) << std::right
+             << setw(8) << meetings[i] << setw(10) << absences[i]
+             << setw(12) << left << "\n";
+        totalMet += meetings[i];
+        totalSkipped += absences[i];
+    }
+    cout << "-----------------------------------------------------\n";
+    double rate = 100.0 * (totalMet - totalSkipped) / totalMet;
+    cout << fixed << setprecision(1)
+         << "Overall attendance this week: " << rate << "% ("
+         << totalMet - totalSkipped << " of " << totalMet << " classes)\n";
+
+    // ---------------------------- Warnings ----------------------------
+    cout << "\n";
+    int warnings = 0;
+    for (int i = 0; i < NUM_CLASSES; ++i) {
+        if (absences[i] >= ABSENCE_LIMIT) {
+            cout << "!!! LIMIT REACHED: You've skipped " << classNames[i] << " "
+                 << absences[i] << " times. Talk to your professor as soon as possible.\n";
+            warnings++;
+        } else if (absences[i] >= WARNING_LEVEL) {
+            cout << "*** WARNING: You've skipped " << classNames[i] << " "
+                 << absences[i] << " times.\n"
+                 << "    One more absence will put you at the attendance limit ("
+                 << ABSENCE_LIMIT << ").\n"
+                 << "    Make it a priority to attend every " << classNames[i]
+                 << " class from now on.\n\n";
+            warnings++;
+        }
+    }
+
+    if (warnings == 0) {
+        cout << "No warnings this week. You haven't skipped any class twice. Keep it up!\n";
+    }
+    if (absences[4] == 1) {
+        cout << "Note: " << classNames[4] << " only meets once a week, so your one\n"
+             << "absence there counts for a full week of that class.\n";
+    }
+
+    cout << "\nSee you next week!\n";
+    return 0;
+}
