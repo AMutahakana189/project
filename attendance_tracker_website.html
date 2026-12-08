@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly Attendance Tracker</title>
+<meta name="claude:search" content="A project website for a C++ weekly attendance tracker for college students. Visitors can mark a sample week of five classes as attended or skipped and watch the absence arrays and warnings update, then read how the code and its arrays work, build commands, and the full source. Styled like a black-and-red Swiss railway timetable or class register.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday project page, clear and confident, built to be presented in class
+   IDEA a Swiss railway timetable crossed with a paper class register: the week as a ruled grid
+   PICTURE the working register itself, with the C++ arrays drawn as live cell rows beside it
+   COLOUR white ground, black ink, signal red for skips and warnings, one grey; night #0e0e0e
+   TYPE Archivo wide 800 for display + Archivo for text, JetBrains Mono for code
+   LAYOUT laptop: title row, register left and live arrays right; phone: title, register, arrays, then sections */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f2f2f2);--red:light-dark(#e4002b,#ff4d6a);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#d9d9d9,#333333);--soft:light-dark(#f3f3f3,#1a1a1a);--code:light-dark(#111111,#1a1a1a);--codeink:#f2f2f2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,40px)}h3{font-size:20px}
+p{margin:0}a{color:inherit}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+pre,.scroll{overflow-x:auto}code{font-family:'JetBrains Mono','Courier New',monospace;font-size:14px;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--grey)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-top:10px solid var(--ink);border-bottom:1px solid var(--line);padding:14px max(5vw,16px)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;justify-content:space-between}
+.brand{font-weight:800;font-stretch:112%;font-size:18px;text-decoration:none;display:flex;gap:10px;align-items:center}
+.brand i{width:14px;height:14px;background:var(--red);display:inline-block}
+.nav{display:flex;flex-wrap:wrap;gap:4px 20px}
+.nav a{text-decoration:none;color:var(--grey);padding:8px 0}
+.nav a:hover{color:var(--ink)}
+</style>
+<header class="top"><div class="wrap">
+<a class="brand" href="#try"><i></i>Attendance Tracker</a>
+<nav class="nav"><a href="#try">Try it</a><a href="#how">How it works</a><a href="#arrays">Arrays</a><a href="#run">Run it</a><a href="#source">Source code</a></nav>
+</div></header>
+
+<style>
+.hero .wrap{display:grid;gap:28px}
+.intro{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px 48px;align-items:end}
+.intro h1{font-size:clamp(36px,5.4vw,56px)}
+.intro p{font-size:17px;color:var(--grey);max-width:60ch}
+.stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:860px){.intro,.stage{grid-template-columns:minmax(0,1fr)}}
+.reg{width:100%;border-collapse:collapse;border-top:4px solid var(--ink)}
+.reg th{font-weight:700;text-align:center;padding:10px 4px;border-bottom:2px solid var(--ink);font-size:15px}
+.reg th:first-child{text-align:left}
+.reg td{border-bottom:1px solid var(--line);padding:10px 4px;text-align:center;vertical-align:middle}
+.reg td:first-child{text-align:left;padding-right:12px}
+.cname{width:100%;font:600 16px Archivo,Arial,sans-serif;color:var(--ink);background:transparent;border:0;border-bottom:1px dashed var(--line);padding:6px 0}
+.cname:focus{border-bottom-color:var(--red);outline:none}
+.when{font-size:13px;color:var(--grey);display:block;margin-top:2px}
+.cnt{font-size:13px;font-weight:700;white-space:nowrap;display:block;color:var(--grey)}
+@media(max-width:600px){.reg td:first-child{width:108px;max-width:108px;padding-right:6px}.cname{text-overflow:ellipsis}.reg td{padding:8px 2px}.mark{min-width:0;font-size:13px}.reg th{font-size:14px}}
+.cnt.warn{color:var(--red)}
+.mark{width:100%;min-width:44px;max-width:76px;height:44px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:700;font-size:14px;transition:background .15s,color .15s}
+.mark.p{background:var(--ink);color:var(--bg)}
+.mark.a{background:var(--red);border-color:var(--red);color:#fff}
+.mark.u{border-style:dashed;color:var(--grey)}
+.off{background:repeating-linear-gradient(135deg,var(--soft) 0 6px,transparent 6px 12px)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14px;color:var(--grey);align-items:center}
+.legend b{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border:2px solid var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:700}
+.btn:hover{background:var(--soft)}
+.btn.solid{background:var(--ink);color:var(--bg)}
+.sample{font-size:13px;color:var(--grey);margin-top:12px}
+.side{display:grid;gap:22px}
+.panel h3{border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:12px}
+.arr{display:grid;gap:4px;margin-bottom:14px}
+.arr .lbl{font:600 14px 'JetBrains Mono','Courier New',monospace}
+.cells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:2px solid var(--ink)}
+.cell{border-right:1px solid var(--line);padding:8px 4px 4px;text-align:center}
+.cell:last-child{border-right:0}
+.cell b{display:block;font-size:26px;font-stretch:112%;line-height:1}
+.cell small{color:var(--grey);font-size:13px}
+.cell.hot{background:var(--red);color:#fff}.cell.hot small{color:#fff}
+.out{background:var(--code);color:var(--codeink);padding:16px 18px;font:14px/1.6 'JetBrains Mono','Courier New',monospace;white-space:pre-wrap;min-height:120px}
+.out .w{color:#ff8095}
+</style>
+<section class="band hero" id="try"><div class="wrap">
+<div class="intro">
+<h1>Weekly Attendance Tracker</h1>
+<p>A C++ program that records one week of classes and warns you when you’ve skipped the same class twice, one absence before the limit of three. Try it below: click a box to mark a class as attended or skipped.</p>
+</div>
+<div class="stage">
+<div>
+<div class="scroll">
+<table class="reg" id="reg"><thead><tr><th>Class</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th></tr></thead><tbody></tbody></table>
+</div>
+<div class="legend"><span><b style="background:var(--ink)"></b>Attended</span><span><b style="background:var(--red);border-color:var(--red)"></b>Skipped</span><span><b style="border-style:dashed"></b>Not marked yet</span><span><b class="off" style="border-color:var(--line)"></b>No class that day</span></div>
+<div class="tools"><button class="btn solid" id="allHere" type="button">Mark the rest as attended</button><button class="btn" id="clear" type="button">Clear the week</button><button class="btn" id="sample" type="button">Load the sample week</button></div>
+<p class="sample">The week starts with sample answers. Class names are editable.</p>
+</div>
+<div class="side">
+<div class="panel">
+<h3>The arrays, live</h3>
+<div class="arr"><span class="lbl">meetings[5]</span><div class="cells" id="mtg"></div></div>
+<div class="arr"><span class="lbl">absences[5]</span><div class="cells" id="abs"></div></div>
+</div>
+<div class="panel">
+<h3>End-of-week warnings</h3>
+<div class="out" id="out" aria-live="polite"></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<style>
+.how{background:var(--soft)}
+.how .wrap{display:grid;gap:32px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
+@media(max-width:720px){.steps{grid-template-columns:minmax(0,1fr)}}
+.step{border-top:4px solid var(--ink);padding-top:16px;display:grid;gap:10px;align-content:start}
+.step .k{font-stretch:112%;font-weight:800;color:var(--red);font-size:15px}
+.step p{color:var(--ink);max-width:62ch}
+.snip{background:var(--code);color:var(--codeink);padding:14px 16px;margin:4px 0 0}
+.snip code{font-size:14px;white-space:pre;overflow-wrap:normal}
+</style>
+<section class="band how" id="how"><div class="wrap">
+<h2>How the program runs, start to finish</h2>
+<div class="steps">
+<div class="step"><span class="k">Setup</span><h3>It asks for your five class names</h3><p>Each class has a default name, like English 102. Press Enter to keep it, or type your own. The names go into the <code>classNames</code> array.</p><pre class="snip"><code>if (!name.empty()) classNames[i] = name;</code></pre></div>
+<div class="step"><span class="k">Monday to Friday</span><h3>It asks one Y/N question per class meeting</h3><p>Two nested loops walk through each day and each class slot. The <code>askYesNo</code> helper keeps asking until you type Y or N.</p><pre class="snip"><code>for (int d = 0; d &lt; NUM_DAYS; ++d)
+  for (int s = 0; s &lt; MAX_PER_DAY; ++s)</code></pre></div>
+<div class="step"><span class="k">Counting</span><h3>Every meeting and skip lands in an array</h3><p>The class number <code>c</code> comes from the schedule. The program adds one to <code>meetings[c]</code>, and one to <code>absences[c]</code> if you answered N.</p><pre class="snip"><code>meetings[c]++;
+if (went == 'N') absences[c]++;</code></pre></div>
+<div class="step"><span class="k">After Friday</span><h3>It prints a report and warns at two skips</h3><p>The limit is 3 absences per class. Two skips in the same class means one more hits the limit, so that’s when the warning appears.</p><pre class="snip"><code>if (absences[i] &gt;= WARNING_LEVEL)  // 2
+  // print the warning</code></pre></div>
+</div>
+</div></section>
+
+<style>
+.ar .wrap{display:grid;gap:32px}
+.ar-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+@media(max-width:760px){.ar-grid{grid-template-columns:minmax(0,1fr)}}
+.ar-grid>div{display:grid;gap:14px;align-content:start}
+.sched{display:grid;grid-template-columns:auto repeat(2,minmax(0,1fr));border-top:4px solid var(--ink)}
+.sched span{padding:10px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.sched .h{font-weight:700;border-bottom:2px solid var(--ink)}
+.sched .n{font:600 20px 'JetBrains Mono','Courier New',monospace;text-align:center}
+.sched .x{color:var(--red)}
+.par{width:100%;border-collapse:collapse;border-top:4px solid var(--ink)}
+.par th{text-align:left;padding:10px 8px;border-bottom:2px solid var(--ink);font:600 14px 'JetBrains Mono','Courier New',monospace}
+.par td{padding:10px 8px;border-bottom:1px solid var(--line)}
+.par td.num{text-align:right;font-variant-numeric:tabular-nums}
+.par tr.hot td{background:color-mix(in srgb,var(--red) 14%,transparent)}
+.note{color:var(--grey);font-size:15px}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:20px}
+.mini div{border-left:4px solid var(--red);padding-left:14px}
+</style>
+<section class="band ar" id="arrays"><div class="wrap">
+<h2>Arrays do most of the work</h2>
+<div class="ar-grid">
+<div>
+<h3>SCHEDULE[day][slot] is a 2D array</h3>
+<p>Rows are days and columns are class slots. Each box holds a class number from 0 to 4, and <code>-1</code> means there’s no class in that slot.</p>
+<div class="sched">
+<span class="h">Day</span><span class="h">Slot 0</span><span class="h">Slot 1</span>
+<span>Monday</span><span class="n">0</span><span class="n">1</span>
+<span>Tuesday</span><span class="n">2</span><span class="n">3</span>
+<span>Wednesday</span><span class="n">0</span><span class="n">1</span>
+<span>Thursday</span><span class="n">2</span><span class="n">3</span>
+<span>Friday</span><span class="n">4</span><span class="n x">-1</span>
+</div>
+</div>
+<div>
+<h3>Three parallel arrays share one index</h3>
+<p>Index 0 is the same class in <code>classNames</code>, <code>meetings</code> and <code>absences</code>. The table follows your marks above.</p>
+<div class="scroll"><table class="par stack" id="par"><thead><tr><th>i</th><th>classNames[i]</th><th>meetings[i]</th><th>absences[i]</th></tr></thead><tbody></tbody></table></div>
+</div>
+</div>
+<div class="mini">
+<div><h3>DAY_NAMES[5]</h3><p class="note">Turns day numbers 0 to 4 into “Monday” to “Friday” for printing.</p></div>
+<div><h3>= {0}</h3><p class="note">Starts every counter in <code>meetings</code> and <code>absences</code> at zero.</p></div>
+<div><h3>Constants</h3><p class="note"><code>ABSENCE_LIMIT = 3</code> and <code>WARNING_LEVEL = 2</code> live in one place, so the rules are easy to change.</p></div>
+</div>
+</div></section>
+
+<style>
+.run{background:var(--ink);color:var(--bg)}
+.run .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px 48px;align-items:start}
+@media(max-width:760px){.run .wrap{grid-template-columns:minmax(0,1fr)}}
+.run p{color:color-mix(in srgb,var(--bg) 75%,var(--ink))}
+.cmds{display:grid;gap:14px}
+.cmd{display:flex;gap:10px;align-items:stretch;border:2px solid var(--bg)}
+.cmd pre{margin:0;padding:12px 14px;flex:1}
+.cmd code{color:var(--bg);white-space:pre}
+.cbtn{min-width:76px;min-height:44px;border:0;border-left:2px solid var(--bg);background:transparent;color:var(--bg);font-weight:700}
+.cbtn:hover{background:var(--red);color:#fff}
+.run .req{font-size:14px}
+</style>
+<section class="band run" id="run"><div class="wrap">
+<div style="display:grid;gap:12px"><h2>Build and run it</h2><p>You need a C++17 compiler such as g++ or clang++. The program runs in a terminal and asks its questions there.</p><p class="req">Requires: g++ 7 or newer, or any compiler with C++17 support.</p></div>
+<div class="cmds">
+<div class="cmd"><pre><code>g++ -std=c++17 -O2 -o attendance attendance_tracker.cpp</code></pre><button class="cbtn" type="button" data-copy="g++ -std=c++17 -O2 -o attendance attendance_tracker.cpp">Copy</button></div>
+<div class="cmd"><pre><code>./attendance</code></pre><button class="cbtn" type="button" data-copy="./attendance">Copy</button></div>
+<p style="font-size:14px">On Windows, run <code style="color:inherit">attendance.exe</code> instead.</p>
+</div>
+</div></section>
+
+<style>
+.src .wrap{display:grid;gap:18px}
+.srchead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end}
+.srchead p{color:var(--grey)}
+details{border-top:4px solid var(--ink)}
+summary{cursor:pointer;padding:14px 0;font-weight:700;min-height:44px}
+.full{background:var(--code);color:var(--codeink);padding:18px;margin:0;max-height:640px}
+.full code{white-space:pre;overflow-wrap:normal;font-size:13.5px;line-height:1.55}
+.foot{border-top:1px solid var(--line);color:var(--grey);font-size:14px}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+</style>
+<section class="band src" id="source"><div class="wrap">
+<div class="srchead"><div style="display:grid;gap:8px"><h2>The full source code</h2><p>One file, <code>attendance_tracker.cpp</code>, about 200 lines.</p></div><button class="btn solid" type="button" id="copySrc">Copy the code</button></div>
+<details open><summary>attendance_tracker.cpp</summary><pre class="full"><code id="srcCode">// =====================================================================
+//  WEEKLY ATTENDANCE TRACKER
+// ---------------------------------------------------------------------
+//  Tracks a college student's absences across 5 classes for one week,
+//  then warns them about any class they've skipped twice, because a
+//  third absence in that class would hit the attendance limit.
+//
+//  Weekly schedule (2 classes a day Mon-Thu, 1 on Friday):
+//     Monday    : Class 1, Class 2
+//     Tuesday   : Class 3, Class 4
+//     Wednesday : Class 1, Class 2
+//     Thursday  : Class 3, Class 4
+//     Friday    : Class 5   (the once-a-week class)
+//
+//  Build:  g++ -std=c++17 -O2 -o attendance attendance_tracker.cpp
+//  Run:    ./attendance
+// =====================================================================
+
+#include &lt;cctype&gt;
+#include &lt;iomanip&gt;
+#include &lt;iostream&gt;
+#include &lt;limits&gt;
+#include &lt;string&gt;
+
+using namespace std;
+
+const int NUM_CLASSES = 5;
+const int NUM_DAYS = 5;
+const int MAX_PER_DAY = 2;
+
+const int ABSENCE_LIMIT = 3;      // 3 skips = attendance limit reached
+const int WARNING_LEVEL = 2;      // 2 skips = warning (one more hits the limit)
+
+const string DAY_NAMES[NUM_DAYS] = {"Monday", "Tuesday", "Wednesday",
+                                    "Thursday", "Friday"};
+
+// SCHEDULE[day][slot] holds the index of the class that meets then.
+// -1 means no class in that slot.
+const int SCHEDULE[NUM_DAYS][MAX_PER_DAY] = {
+    {0, 1},    // Monday
+    {2, 3},    // Tuesday
+    {0, 1},    // Wednesday
+    {2, 3},    // Thursday
+    {4, -1}    // Friday (once-a-week class)
+};
+
+// ------------------------------ Helpers ------------------------------
+
+char askYesNo(const string&amp; question) {
+    string answer;
+    while (true) {
+        cout &lt;&lt; question &lt;&lt; " (Y/N): ";
+        if (!getline(cin, answer)) { cout &lt;&lt; "\nInput ended.\n"; exit(0); }
+        if (answer.size() == 1) {
+            char c = toupper(answer[0]);
+            if (c == 'Y' || c == 'N') return c;
+        }
+        cout &lt;&lt; "  Please enter Y or N.\n";
+    }
+}
+
+// ------------------------------- Main --------------------------------
+
+int main() {
+    string classNames[NUM_CLASSES] = {"English 102", "Biology 190", "Psychology 101",
+                                      "Statistics 120", "First-Year Seminar"};
+    int meetings[NUM_CLASSES] = {0};   // how many times each class met
+    int absences[NUM_CLASSES] = {0};   // how many times each class was skipped
+
+    cout &lt;&lt; "=====================================================\n";
+    cout &lt;&lt; "             WEEKLY ATTENDANCE TRACKER\n";
+    cout &lt;&lt; "=====================================================\n";
+    cout &lt;&lt; "Enter the names of your 5 classes (press Enter to keep\n"
+         &lt;&lt; "the default name shown in brackets).\n\n";
+
+    for (int i = 0; i &lt; NUM_CLASSES; ++i) {
+        string meetsWhen = (i == 0 || i == 1) ? "Mon &amp; Wed"
+                         : (i == 2 || i == 3) ? "Tue &amp; Thu"
+                                              : "Fri only";
+        cout &lt;&lt; "Class " &lt;&lt; i + 1 &lt;&lt; " (" &lt;&lt; meetsWhen &lt;&lt; ") [" &lt;&lt; classNames[i] &lt;&lt; "]: ";
+        string name;
+        if (!getline(cin, name)) { cout &lt;&lt; "\nInput ended.\n"; return 0; }
+        if (!name.empty()) classNames[i] = name;
+    }
+
+    cout &lt;&lt; "\nYour schedule this week:\n";
+    for (int d = 0; d &lt; NUM_DAYS; ++d) {
+        cout &lt;&lt; "  " &lt;&lt; left &lt;&lt; setw(10) &lt;&lt; DAY_NAMES[d] &lt;&lt; right &lt;&lt; ": ";
+        for (int s = 0; s &lt; MAX_PER_DAY; ++s) {
+            int c = SCHEDULE[d][s];
+            if (c == -1) continue;
+            if (s &gt; 0) cout &lt;&lt; ", ";
+            cout &lt;&lt; classNames[c];
+        }
+        cout &lt;&lt; "\n";
+    }
+    cout &lt;&lt; "\nAttendance limit: " &lt;&lt; ABSENCE_LIMIT &lt;&lt; " absences per class.\n";
+
+    // ---------------- Record one week of attendance ----------------
+    for (int d = 0; d &lt; NUM_DAYS; ++d) {
+        cout &lt;&lt; "\n----------------- " &lt;&lt; DAY_NAMES[d] &lt;&lt; " -----------------\n";
+        for (int s = 0; s &lt; MAX_PER_DAY; ++s) {
+            int c = SCHEDULE[d][s];
+            if (c == -1) continue;
+            meetings[c]++;
+            char went = askYesNo("Did you attend " + classNames[c] + "?");
+            if (went == 'N') {
+                absences[c]++;
+                cout &lt;&lt; "  Absence recorded. " &lt;&lt; classNames[c] &lt;&lt; ": "
+                     &lt;&lt; absences[c] &lt;&lt; " of " &lt;&lt; ABSENCE_LIMIT &lt;&lt; " allowed absences used.\n";
+            } else {
+                cout &lt;&lt; "  Nice, marked present.\n";
+            }
+        }
+    }
+
+    // ---------------------- End-of-week report ----------------------
+    cout &lt;&lt; "\n\n=====================================================\n";
+    cout &lt;&lt; "                END OF WEEK REPORT\n";
+    cout &lt;&lt; "=====================================================\n";
+    cout &lt;&lt; left &lt;&lt; setw(22) &lt;&lt; "Class" &lt;&lt; right &lt;&lt; setw(8) &lt;&lt; "Met"
+         &lt;&lt; setw(10) &lt;&lt; "Skipped" &lt;&lt; setw(12) &lt;&lt; "Left" &lt;&lt; "\n";
+    cout &lt;&lt; "-----------------------------------------------------\n";
+
+    int totalMet = 0, totalSkipped = 0;
+    for (int i = 0; i &lt; NUM_CLASSES; ++i) {
+        int left = ABSENCE_LIMIT - absences[i];
+        if (left &lt; 0) left = 0;
+        cout &lt;&lt; std::left &lt;&lt; setw(22) &lt;&lt; classNames[i].substr(0, 21) &lt;&lt; std::right
+             &lt;&lt; setw(8) &lt;&lt; meetings[i] &lt;&lt; setw(10) &lt;&lt; absences[i]
+             &lt;&lt; setw(12) &lt;&lt; left &lt;&lt; "\n";
+        totalMet += meetings[i];
+        totalSkipped += absences[i];
+    }
+    cout &lt;&lt; "-----------------------------------------------------\n";
+    double rate = 100.0 * (totalMet - totalSkipped) / totalMet;
+    cout &lt;&lt; fixed &lt;&lt; setprecision(1)
+         &lt;&lt; "Overall attendance this week: " &lt;&lt; rate &lt;&lt; "% ("
+         &lt;&lt; totalMet - totalSkipped &lt;&lt; " of " &lt;&lt; totalMet &lt;&lt; " classes)\n";
+
+    // ---------------------------- Warnings ----------------------------
+    cout &lt;&lt; "\n";
+    int warnings = 0;
+    for (int i = 0; i &lt; NUM_CLASSES; ++i) {
+        if (absences[i] &gt;= ABSENCE_LIMIT) {
+            cout &lt;&lt; "!!! LIMIT REACHED: You've skipped " &lt;&lt; classNames[i] &lt;&lt; " "
+                 &lt;&lt; absences[i] &lt;&lt; " times. Talk to your professor as soon as possible.\n";
+            warnings++;
+        } else if (absences[i] &gt;= WARNING_LEVEL) {
+            cout &lt;&lt; "*** WARNING: You've skipped " &lt;&lt; classNames[i] &lt;&lt; " "
+                 &lt;&lt; absences[i] &lt;&lt; " times.\n"
+                 &lt;&lt; "    One more absence will put you at the attendance limit ("
+                 &lt;&lt; ABSENCE_LIMIT &lt;&lt; ").\n"
+                 &lt;&lt; "    Make it a priority to attend every " &lt;&lt; classNames[i]
+                 &lt;&lt; " class from now on.\n\n";
+            warnings++;
+        }
+    }
+
+    if (warnings == 0) {
+        cout &lt;&lt; "No warnings this week. You haven't skipped any class twice. Keep it up!\n";
+    }
+    if (absences[4] == 1) {
+        cout &lt;&lt; "Note: " &lt;&lt; classNames[4] &lt;&lt; " only meets once a week, so your one\n"
+             &lt;&lt; "absence there counts for a full week of that class.\n";
+    }
+
+    cout &lt;&lt; "\nSee you next week!\n";
+    return 0;
+}
+</code></pre></details>
+</div></section>
+
+<footer class="band foot"><div class="wrap"><span>Weekly Attendance Tracker, a C++ class project.</span><span>Limit: 3 absences per class. Warning at 2.</span></div></footer>
+
+<script>
+{
+const DAYS=['Mon','Tue','Wed','Thu','Fri'];
+const SCHEDULE=[[0,1],[2,3],[0,1],[2,3],[4,-1]];
+const DEFAULT_NAMES=['English 102','Biology 190','Psychology 101','Statistics 120','First-Year Seminar'];
+const WHEN=['Mon & Wed','Mon & Wed','Tue & Thu','Tue & Thu','Fri only'];
+const LIMIT=3,WARN=2,KEY='att-tracker-v1';
+const meets=(c,d)=>SCHEDULE[d].includes(c);
+const blank=()=>DEFAULT_NAMES.map(()=>DAYS.map(()=>'u'));
+const sampleMarks=()=>{const m=blank();for(let c=0;c<5;c++)for(let d=0;d<5;d++)if(meets(c,d))m[c][d]='p';m[0][0]='a';m[0][2]='a';m[4][4]='a';return m};
+let state={names:DEFAULT_NAMES.slice(),marks:sampleMarks()};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.names)&&s.names.length===5&&Array.isArray(s.marks))state=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const label={p:'Here',a:'Skip',u:'—'};
+const tbody=document.querySelector('#reg tbody');
+const counts=()=>{const mt=[0,0,0,0,0],ab=[0,0,0,0,0];for(let c=0;c<5;c++)for(let d=0;d<5;d++){if(!meets(c,d))continue;const v=state.marks[c][d];if(v!=='u')mt[c]++;if(v==='a')ab[c]++}return{mt,ab}};
+const buildTable=()=>{
+tbody.innerHTML=state.names.map((n,c)=>`<tr><td><input class="cname" id="name${c}" data-c="${c}" value="${esc(n)}" aria-label="Class ${c+1} name"><span class="when">${WHEN[c]}</span><span class="cnt" id="cnt${c}"></span></td>`+DAYS.map((dn,d)=>meets(c,d)?`<td><button type="button" class="mark" id="m${c}-${d}" data-c="${c}" data-d="${d}"></button></td>`:`<td class="off" aria-label="No class"></td>`).join('')+`</tr>`).join('');
+};
+const render=()=>{
+const {mt,ab}=counts();
+for(let c=0;c<5;c++){for(let d=0;d<5;d++){const b=document.getElementById(`m${c}-${d}`);if(!b)continue;const v=state.marks[c][d];b.className='mark '+v;b.textContent=label[v];b.setAttribute('aria-label',`${state.names[c]}, ${DAYS[d]}: ${v==='p'?'attended':v==='a'?'skipped':'not marked'}`)}
+const ct=document.getElementById('cnt'+c);ct.textContent=`${ab[c]} of ${LIMIT} skips`;ct.className='cnt'+(ab[c]>=WARN?' warn':'')}
+const cells=(arr,hot)=>arr.map((v,i)=>`<div class="cell${hot&&v>=WARN?' hot':''}"><b>${v}</b><small>[${i}]</small></div>`).join('');
+document.getElementById('mtg').innerHTML=cells(mt,false);
+document.getElementById('abs').innerHTML=cells(ab,true);
+let lines=[];
+for(let i=0;i<5;i++){const n=esc(state.names[i]);
+if(ab[i]>=LIMIT)lines.push(`<span class="w">!!! LIMIT REACHED: You've skipped ${n} ${ab[i]} times.</span>`);
+else if(ab[i]>=WARN)lines.push(`<span class="w">*** WARNING: You've skipped ${n} ${ab[i]} times.</span>\nOne more absence will put you at the\nattendance limit (${LIMIT}).`)}
+const total=mt.reduce((a,b)=>a+b,0),skip=ab.reduce((a,b)=>a+b,0);
+const head=total?`Attendance this week: ${(100*(total-skip)/total).toFixed(1)}% (${total-skip} of ${total})\n\n`:'No classes marked yet.\n\n';
+document.getElementById('out').innerHTML=head+(lines.length?lines.join('\n\n'):'No warnings this week. You haven\'t\nskipped any class twice. Keep it up!');
+document.querySelector('#par tbody').innerHTML=state.names.map((n,i)=>`<tr class="${ab[i]>=WARN?'hot':''}"><td data-l="i">${i}</td><td data-l="classNames[i]">${esc(n)}</td><td class="num" data-l="meetings[i]">${mt[i]}</td><td class="num" data-l="absences[i]">${ab[i]}</td></tr>`).join('');
+};
+tbody.addEventListener('click',e=>{const b=e.target.closest('.mark');if(!b)return;const c=+b.dataset.c,d=+b.dataset.d;const nx={u:'p',p:'a',a:'u'};state.marks[c][d]=nx[state.marks[c][d]];save();render()});
+tbody.addEventListener('input',e=>{const t=e.target.closest('.cname');if(!t)return;state.names[+t.dataset.c]=t.value||DEFAULT_NAMES[+t.dataset.c];save();render()});
+document.getElementById('allHere').addEventListener('click',()=>{for(let c=0;c<5;c++)for(let d=0;d<5;d++)if(meets(c,d)&&state.marks[c][d]==='u')state.marks[c][d]='p';save();render()});
+document.getElementById('clear').addEventListener('click',()=>{state.marks=blank();save();render()});
+document.getElementById('sample').addEventListener('click',()=>{state={names:DEFAULT_NAMES.slice(),marks:sampleMarks()};save();buildTable();render()});
+const copy=(text,btn)=>{const old=btn.textContent;const done=ok=>{btn.textContent=ok?'Copied':'Select it';setTimeout(()=>btn.textContent=old,1600)};try{navigator.clipboard.writeText(text).then(()=>done(true),()=>done(false))}catch(e){done(false)}};
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy(b.dataset.copy,b)));
+document.getElementById('copySrc').addEventListener('click',e=>copy(document.getElementById('srcCode').textContent,e.currentTarget));
+buildTable();render();
+}
+</script>
+</body>
+</html>
